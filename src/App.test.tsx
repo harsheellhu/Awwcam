@@ -1,10 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import App from './App';
 import { useUIStore } from './stores/uiStore';
 import { useGalleryStore } from './stores/galleryStore';
 import { useCameraStore } from './stores/cameraStore';
 import { useFilterStore } from './stores/filterStore';
+import { useDigicamStore } from './stores/digicamStore';
 import { photoRepository } from './storage/photoRepository';
 import { preferencesRepository } from './storage/preferencesRepository';
 
@@ -14,6 +15,7 @@ describe('App Component', () => {
     useGalleryStore.getState().clearGallery();
     useCameraStore.getState().reset();
     useFilterStore.getState().resetFilter();
+    useDigicamStore.setState({ isDigicamSidebarOpen: false });
     await preferencesRepository.clearPreferences();
 
     const mockTrack = {
@@ -43,6 +45,7 @@ describe('App Component', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -65,7 +68,7 @@ describe('App Component', () => {
     });
   });
 
-  it('renders minimal top HUD controls, photo mode trigger, and primary image controls in camera screen', async () => {
+  it('renders minimal top HUD controls, side triggers, and shutter in camera screen', async () => {
     useUIStore.setState({ currentScreen: 'camera' });
     render(<App />);
 
@@ -73,12 +76,12 @@ describe('App Component', () => {
       expect(screen.getByTestId('toggle-gallery-btn')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('toggle-ratio-btn')).toBeInTheDocument();
     expect(screen.getByTestId('top-timer-btn')).toBeInTheDocument();
     expect(screen.getByTestId('back-to-world-btn')).toBeInTheDocument();
     expect(screen.getByTestId('photo-mode-trigger')).toBeInTheDocument();
-    expect(screen.getByTestId('primary-image-controls')).toBeInTheDocument();
-    expect(screen.getByTestId('camera-state-summary')).toBeInTheDocument();
+    expect(screen.getByTestId('digicam-trigger')).toBeInTheDocument();
+    expect(screen.getByTestId('adjustment-trigger-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('shutter-button')).toBeInTheDocument();
   });
 
   it('opens and closes dedicated Photo Mode sidebar via PhotoModeTrigger', async () => {
@@ -109,13 +112,18 @@ describe('App Component', () => {
     expect(screen.queryByTestId('photo-mode-sidebar')).not.toBeInTheDocument();
   });
 
-  it('switches between LOOK, PALETTE, and TONE in primary image controls', async () => {
+  it('switches between LOOK, PALETTE, and TONE in the adjustment sheet', async () => {
     useUIStore.setState({ currentScreen: 'camera' });
     render(<App />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('primary-image-controls')).toBeInTheDocument();
+      expect(screen.getByTestId('adjustment-trigger-btn')).toBeInTheDocument();
     });
+
+    // Primary image controls live inside the ADJUST sheet
+    fireEvent.click(screen.getByTestId('adjustment-trigger-btn'));
+    expect(screen.getByTestId('adjustment-sheet')).toBeInTheDocument();
+    expect(screen.getByTestId('primary-image-controls')).toBeInTheDocument();
 
     // LOOK is active by default
     expect(screen.getByTestId('look-section-container')).toBeInTheDocument();
@@ -164,6 +172,49 @@ describe('App Component', () => {
     fireEvent.click(screen.getByTestId('back-to-world-btn'));
 
     expect(screen.getByTestId('landing-view')).toBeInTheDocument();
+  });
+
+  it('closes Digicam sidebar on Escape without leaving the camera', async () => {
+    useUIStore.setState({ currentScreen: 'camera' });
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('digicam-trigger')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('digicam-trigger'));
+    expect(screen.getByTestId('digicam-sidebar')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(screen.queryByTestId('digicam-sidebar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('landing-view')).not.toBeInTheDocument();
+    expect(screen.getByTestId('camera-view-container')).toBeInTheDocument();
+  });
+
+  it('keeps the HUD visible while the Digicam sidebar is open', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    useUIStore.setState({ currentScreen: 'camera' });
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('digicam-trigger')).toBeInTheDocument();
+    });
+
+    // With nothing open, the HUD fades after the idle timeout
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(useUIStore.getState().hudVisible).toBe(false);
+
+    // Opening the sidebar brings the HUD back and holds it there
+    fireEvent.click(screen.getByTestId('digicam-trigger'));
+    expect(useUIStore.getState().hudVisible).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(useUIStore.getState().hudVisible).toBe(true);
   });
 
   it('returns to landing cabinet when pressing Escape in camera view', async () => {

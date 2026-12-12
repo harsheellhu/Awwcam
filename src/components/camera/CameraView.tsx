@@ -1,11 +1,9 @@
-import { useEffect, useRef, useCallback, useState, forwardRef, useImperativeHandle, type FC } from 'react';
+import { useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from 'react';
 import type { ToneParameters } from '../../rendering/WebGL2Renderer';
 import { CameraFacingMode } from '../../types/camera';
-import { AspectRatio } from '../../types/capture';
 import { WebGL2Renderer } from '../../rendering/WebGL2Renderer';
 import { Canvas2DFallback } from '../../rendering/Canvas2DFallback';
 import { useFilterStore } from '../../stores/filterStore';
-import { useCaptureStore } from '../../stores/captureStore';
 import { useCameraStore } from '../../stores/cameraStore';
 import { useDigicamStore } from '../../stores/digicamStore';
 import { getFilterById } from '../../filters/registry';
@@ -20,7 +18,6 @@ import {
 } from '../../photoModes/nightVision';
 import { TrackedBlob } from '../../photoModes/blobTracker';
 import { applyAdjustments } from '../../filters/applyAdjustments';
-import { aspectRatioToNumeric } from '../../capture/captureUtils';
 import {
   BlobTrackingOverlay,
   BlobTrackingOverlayHandle,
@@ -41,98 +38,6 @@ export interface CameraViewHandle {
   getTrackedBlobs: () => TrackedBlob[];
   setToneParametersDirect: (params: Partial<ToneParameters>, durationMs?: number) => void;
 }
-
-// ── Crop Overlay ─────────────────────────────────────────────────────────
-// CSS-only overlay that masks out-of-ratio areas with semi-transparent scrims.
-// The canvas renders full-frame; this overlay is purely cosmetic.
-const CropOverlay: FC<{
-  aspectRatio: AspectRatio;
-  containerWidth: number;
-  containerHeight: number;
-}> = ({ aspectRatio, containerWidth, containerHeight }) => {
-  if (containerWidth <= 0 || containerHeight <= 0) return null;
-
-  const targetAR = aspectRatioToNumeric(aspectRatio);
-  const containerAR = containerWidth / containerHeight;
-
-  // Default 4:3: if the container matches or is narrower than target, no overlay needed
-  // for pillarbox. If container is wider, we show pillarbox. If taller, letterbox.
-
-  let cropWidth: number;
-  let cropHeight: number;
-
-  if (containerAR > targetAR) {
-    // Container is wider than target → pillarbox (bars on left/right)
-    cropHeight = containerHeight;
-    cropWidth = containerHeight * targetAR;
-  } else {
-    // Container is taller than target → letterbox (bars on top/bottom)
-    cropWidth = containerWidth;
-    cropHeight = containerWidth / targetAR;
-  }
-
-  const offsetX = (containerWidth - cropWidth) / 2;
-  const offsetY = (containerHeight - cropHeight) / 2;
-
-  // If crop matches container closely, no overlay needed
-  if (offsetX < 1 && offsetY < 1) return null;
-
-  return (
-    <div
-      className="absolute inset-0 pointer-events-none z-[5]"
-      data-testid="crop-overlay"
-      aria-hidden="true"
-    >
-      {/* Top scrim */}
-      {offsetY > 0 && (
-        <div
-          className="absolute left-0 right-0 top-0 bg-black/50"
-          style={{ height: `${offsetY}px` }}
-        />
-      )}
-      {/* Bottom scrim */}
-      {offsetY > 0 && (
-        <div
-          className="absolute left-0 right-0 bottom-0 bg-black/50"
-          style={{ height: `${offsetY}px` }}
-        />
-      )}
-      {/* Left scrim */}
-      {offsetX > 0 && (
-        <div
-          className="absolute left-0 bg-black/50"
-          style={{
-            top: `${offsetY}px`,
-            width: `${offsetX}px`,
-            height: `${cropHeight}px`,
-          }}
-        />
-      )}
-      {/* Right scrim */}
-      {offsetX > 0 && (
-        <div
-          className="absolute right-0 bg-black/50"
-          style={{
-            top: `${offsetY}px`,
-            width: `${offsetX}px`,
-            height: `${cropHeight}px`,
-          }}
-        />
-      )}
-
-      {/* Crop frame border (subtle hairline) */}
-      <div
-        className="absolute border border-gray-500/30"
-        style={{
-          left: `${offsetX}px`,
-          top: `${offsetY}px`,
-          width: `${cropWidth}px`,
-          height: `${cropHeight}px`,
-        }}
-      />
-    </div>
-  );
-};
 
 // ── CameraView ───────────────────────────────────────────────────────────
 export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(
@@ -156,7 +61,6 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(
 
     // Use ref for container size to avoid full React re-renders on resize
     const containerSizeRef = useRef({ width: 0, height: 0 });
-    const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
 
     const {
       activeFilterId,
@@ -202,7 +106,6 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(
       customTint,
       customPalette,
     } = useFilterStore();
-    const { aspectRatio } = useCaptureStore();
     const { mirrorSelfies } = useCameraStore();
     const { activeDigicamId } = useDigicamStore();
     const isFrontFacing = facingMode === 'user';
@@ -226,19 +129,14 @@ export const CameraView = forwardRef<CameraViewHandle, CameraViewProps>(
       []
     );
 
-    // Track container size for crop overlay positioning & trigger renderer dimension re-measurement
+    // Track container size & trigger renderer dimension re-measurement
     const updateContainerSize = useCallback(() => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        const newSize = {
+        containerSizeRef.current = {
           width: Math.round(rect.width || (typeof window !== 'undefined' ? window.innerWidth : 0)),
           height: Math.round(rect.height || (typeof window !== 'undefined' ? window.innerHeight : 0)),
         };
-        // Only trigger React re-render if size actually changed (avoids no-op renders)
-        if (newSize.width !== containerSizeRef.current.width || newSize.height !== containerSizeRef.current.height) {
-          containerSizeRef.current = newSize;
-          setContainerSize(newSize);
-        }
       }
       rendererRef.current?.invalidateDimensions();
     }, []);

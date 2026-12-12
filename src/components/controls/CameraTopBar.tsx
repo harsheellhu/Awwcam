@@ -4,15 +4,13 @@ import { useUIStore } from '../../stores/uiStore';
 import { useCaptureStore } from '../../stores/captureStore';
 import { useCameraStream } from '../../hooks/useCameraStream';
 import { useFilterStore } from '../../stores/filterStore';
-import { useDigicamStore } from '../../stores/digicamStore';
-import { getDigicamById } from '../../digicams/registry';
 import { CAMERA_REGISTRY } from '../common/cameraRegistry';
 export interface CameraTopBarProps {
   className?: string;
 }
 
 export const CameraTopBar: FC<CameraTopBarProps> = ({ className = '' }) => {
-  const { setCurrentScreen, togglePanel, activePanel, isHudVisible } = useUIStore();
+  const { setCurrentScreen, togglePanel, activePanel, hudVisible } = useUIStore();
   const { timerMode } = useCaptureStore();
   const { devices, activeDeviceId, facingMode, switchDevice, toggleFacing } = useCameraStream({ enabled: false }); // Already managed by App.tsx, just reading state
   
@@ -25,14 +23,12 @@ export const CameraTopBar: FC<CameraTopBarProps> = ({ className = '' }) => {
     : CAMERA_REGISTRY.find(c => c.engineId === activeFilterId)?.id || CAMERA_REGISTRY[0].id;
 
   const activeCamera = CAMERA_REGISTRY.find(c => c.id === activeCameraId);
-  const { activeDigicamId } = useDigicamStore();
-  const activeDigicam = activeDigicamId ? getDigicamById(activeDigicamId) : null;
 
   return (
     <div
       className={`absolute top-0 left-0 right-0 pt-[max(0.75rem,env(safe-area-inset-top))] px-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] flex items-center justify-between pointer-events-none z-20 ${className}`}
       style={{
-        opacity: isHudVisible ? 1 : 0.1,
+        opacity: hudVisible ? 1 : 0.1,
         transition: 'opacity 300ms linear',
       }}
     >

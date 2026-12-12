@@ -14,7 +14,6 @@ import {
 } from '../photoModes';
 import { TrackedBlob } from '../photoModes/blobTracker';
 import { getDigicamById } from '../digicams/registry';
-import { DigicamProfile } from '../digicams/types';
 
 export interface RendererOptions {
   /** Set true for capture-mode renderers that need readback via toBlob/toDataURL */

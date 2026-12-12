@@ -98,8 +98,8 @@ describe('Responsive Layout & Breakpoints System', () => {
     expect(screen.getByRole('main')).toHaveClass('h-dvh-screen');
     expect(screen.getByTestId('shutter-button')).toBeInTheDocument();
     expect(screen.getByTestId('photo-mode-trigger')).toBeInTheDocument();
-    expect(screen.getByTestId('primary-image-controls')).toBeInTheDocument();
-    expect(screen.getByTestId('toggle-ratio-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('adjustment-trigger-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('digicam-trigger')).toBeInTheDocument();
     expect(screen.getByTestId('top-timer-btn')).toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe('Responsive Layout & Breakpoints System', () => {
       expect(screen.getByTestId('camera-view-container')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('primary-image-controls')).toBeInTheDocument();
+    expect(screen.getByTestId('adjustment-trigger-btn')).toBeInTheDocument();
     expect(screen.getByTestId('shutter-button')).toBeInTheDocument();
   });
 
@@ -162,15 +162,17 @@ describe('Responsive Layout & Breakpoints System', () => {
     });
 
     const galleryBtn = screen.getByTestId('toggle-gallery-btn');
-    const ratioBtn = screen.getByTestId('toggle-ratio-btn');
+    const timerBtn = screen.getByTestId('top-timer-btn');
+    const backBtn = screen.getByTestId('back-to-world-btn');
     const shutterBtn = screen.getByTestId('shutter-button');
-    const triggerBtn = screen.getByTestId('photo-mode-trigger');
+    const digicamBtn = screen.getByTestId('digicam-trigger');
 
     expect(galleryBtn).toHaveClass('min-h-[38px]');
-    expect(ratioBtn).toHaveClass('min-h-[38px]');
+    expect(timerBtn).toHaveClass('min-h-[38px]');
+    expect(backBtn).toHaveClass('min-h-[38px]');
     expect(shutterBtn).toHaveClass('w-20');
     expect(shutterBtn).toHaveClass('h-20');
-    expect(triggerBtn).toHaveClass('min-h-[38px]');
+    expect(digicamBtn).toHaveClass('min-h-[44px]');
   });
 
   it('7. Non-Hover Affordance Parity: all HUD buttons and actions are directly clickable/touchable without hover state', async () => {
@@ -188,13 +190,13 @@ describe('Responsive Layout & Breakpoints System', () => {
     fireEvent.click(screen.getByTestId('close-photo-mode-sidebar-btn'));
     expect(screen.queryByTestId('photo-mode-sidebar')).not.toBeInTheDocument();
 
-    // Toggle aspect ratio directly
-    fireEvent.click(screen.getByTestId('toggle-ratio-btn'));
-    expect(screen.getByTestId('ratio-container')).toBeInTheDocument();
-
     // Toggle timer directly
     fireEvent.click(screen.getByTestId('top-timer-btn'));
     expect(screen.getByTestId('timer-container')).toBeInTheDocument();
+
+    // Open adjustment sheet directly
+    fireEvent.click(screen.getByTestId('adjustment-trigger-btn'));
+    expect(screen.getByTestId('adjustment-sheet')).toBeInTheDocument();
   });
 
   it('8. Dynamic Viewport Orientation Change: updates dimensions without page reload', async () => {
@@ -278,7 +280,7 @@ describe('Responsive Layout & Breakpoints System', () => {
     }
   });
 
-  it('12. Fullscreen API Toggle: triggers Fullscreen mode via top bar button', async () => {
+  it('12. Fullscreen API Toggle: triggers Fullscreen mode via HUD button', async () => {
     document.documentElement.requestFullscreen = vi.fn().mockResolvedValue(undefined);
     document.exitFullscreen = vi.fn().mockResolvedValue(undefined);
 
@@ -288,7 +290,7 @@ describe('Responsive Layout & Breakpoints System', () => {
       expect(screen.getByTestId('toggle-fullscreen-btn')).toBeInTheDocument();
     });
 
-    // Click top-bar fullscreen button
+    // Click HUD fullscreen button
     fireEvent.click(screen.getByTestId('toggle-fullscreen-btn'));
     expect(document.documentElement.requestFullscreen).toHaveBeenCalledTimes(1);
   });

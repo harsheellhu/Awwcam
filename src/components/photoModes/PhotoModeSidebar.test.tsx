@@ -24,18 +24,19 @@ describe('Dedicated Photo Mode System', () => {
     expect(trigger).toBeInTheDocument();
     expect(trigger).toHaveTextContent('PHOTO MODE');
 
-    // Indicator is hidden when mode is none
-    expect(screen.queryByTestId('trigger-active-indicator')).not.toBeInTheDocument();
+    // No active mode is announced when mode is none
+    expect(trigger).toHaveAttribute('aria-label', 'Photo Mode utility');
 
     // Click trigger -> opens sidebar
     fireEvent.click(trigger);
     expect(useUIStore.getState().isPhotoModeSidebarOpen).toBe(true);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
 
-    // When CRT is active, badge indicator appears
+    // When CRT is active, the trigger announces it
     act(() => {
       useFilterStore.getState().setActivePhotoModeId('crt');
     });
-    expect(screen.getByTestId('trigger-active-indicator')).toHaveTextContent('CRT');
+    expect(trigger).toHaveAttribute('aria-label', 'Photo Mode utility: CRT active');
   });
 
   it('2. PhotoModeSidebar: renders all photo modes dynamically from registry', () => {

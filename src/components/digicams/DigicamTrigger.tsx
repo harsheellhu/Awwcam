@@ -6,8 +6,7 @@ export interface DigicamTriggerProps {
 }
 
 export const DigicamTrigger: FC<DigicamTriggerProps> = ({ className = '' }) => {
-  const { toggleDigicamSidebar, activeDigicamId } = useDigicamStore();
-  const activeDigicamName = activeDigicamId ? activeDigicamId.split('-')[1]?.toUpperCase() || 'DIGI' : 'DIGICAM';
+  const { toggleDigicamSidebar } = useDigicamStore();
 
   return (
     <button

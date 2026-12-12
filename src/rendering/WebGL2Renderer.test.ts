@@ -48,6 +48,7 @@ describe('WebGL2Renderer with Full Shader Pipeline and Photo Modes', () => {
       uniform2f: vi.fn(),
       uniform3f: vi.fn(),
       uniform3fv: vi.fn(),
+      uniformMatrix3fv: vi.fn(),
       drawArrays: vi.fn(),
       viewport: vi.fn(),
     };

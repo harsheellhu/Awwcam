@@ -18,6 +18,7 @@ import { usePreferencesSync } from './hooks/usePreferencesSync';
 import { useFullscreen } from './hooks/useFullscreen';
 import { useUIStore } from './stores/uiStore';
 import { useCaptureStore } from './stores/captureStore';
+import { useDigicamStore } from './stores/digicamStore';
 
 const IDLE_TIMEOUT_MS = 3500;
 
@@ -45,7 +46,8 @@ export default function App() {
   } = useUIStore();
   
   const { flowState, lastCapturedResult } = useCaptureStore();
-  const { isFullscreen, isSupported: isFsSupported, toggleFullscreen } = useFullscreen();
+  const isDigicamSidebarOpen = useDigicamStore((state) => state.isDigicamSidebarOpen);
+  const { isSupported: isFsSupported, toggleFullscreen } = useFullscreen();
 
   const isRatioOpen = activePanel === 'aspect_ratio';
   const isTimerOpen = activePanel === 'timer';
@@ -72,6 +74,7 @@ export default function App() {
     const hasOverlay =
       activePanel !== 'none' ||
       isPhotoModeSidebarOpen ||
+      isDigicamSidebarOpen ||
       isAdjustOpen ||
       flowState === 'reviewing' ||
       isGalleryOpen;
@@ -91,7 +94,7 @@ export default function App() {
       events.forEach((evt) => window.removeEventListener(evt, resetIdleTimer));
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
     };
-  }, [currentScreen, activePanel, isPhotoModeSidebarOpen, isAdjustOpen, flowState, isGalleryOpen, resetIdleTimer]);
+  }, [currentScreen, activePanel, isPhotoModeSidebarOpen, isDigicamSidebarOpen, isAdjustOpen, flowState, isGalleryOpen, resetIdleTimer]);
 
   // Global Escape keydown handler
   useEffect(() => {
@@ -101,6 +104,8 @@ export default function App() {
       if (e.key === 'Escape') {
         if (isPhotoModeSidebarOpen) {
           useUIStore.getState().setPhotoModeSidebarOpen(false);
+        } else if (isDigicamSidebarOpen) {
+          useDigicamStore.getState().setDigicamSidebarOpen(false);
         } else if (isAdjustOpen) {
           useUIStore.getState().setAdjustOpen(false);
         } else if (activePanel !== 'none') {
@@ -115,7 +120,7 @@ export default function App() {
     return () => {
       window.removeEventListener('keydown', handleGlobalKeyDown);
     };
-  }, [currentScreen, activePanel, isPhotoModeSidebarOpen, isAdjustOpen, lastCapturedResult, closeAllPanels, setCurrentScreen]);
+  }, [currentScreen, activePanel, isPhotoModeSidebarOpen, isDigicamSidebarOpen, isAdjustOpen, lastCapturedResult, closeAllPanels, setCurrentScreen]);
 
   // 1. Top-Level Entry Screen: Art-Directed Camera Cabinet
   if (currentScreen === 'landing') {
@@ -257,6 +262,8 @@ export default function App() {
             <button
               type="button"
               onClick={toggleFullscreen}
+              data-testid="toggle-fullscreen-btn"
+              aria-label="Toggle fullscreen"
               className="hidden md:block absolute bottom-4 right-4 z-20 px-2 py-1 font-mono text-[9px] text-gray-500 hover:text-white uppercase pointer-events-auto transition-opacity"
               style={{ opacity: isHudVisible ? 1 : 0 }}
             >

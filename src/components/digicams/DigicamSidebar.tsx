@@ -25,6 +25,7 @@ export const DigicamSidebar: FC<DigicamSidebarProps> = ({ className = '' }) => {
 
   return (
     <div
+      data-testid="digicam-sidebar"
       className={`absolute top-0 bottom-0 left-0 w-[320px] bg-black border-r border-gray-800 z-40 flex flex-col pointer-events-auto transform transition-transform duration-300 ease-in-out ${className}`}
       style={{ opacity: hudVisible ? 1 : 0.1, transform: 'translateX(0)' }}
     >
